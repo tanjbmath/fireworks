@@ -56,8 +56,8 @@
     display: flex; justify-content: center; pointer-events: none;
   }
   .dock {
-    pointer-events: auto; display: grid; grid-template-columns: repeat(8, 1fr);
-    gap: 8px; width: min(880px, 100%);
+    pointer-events: auto; display: grid; grid-template-columns: repeat(9, 1fr);
+    gap: 8px; width: min(960px, 100%);
     background: rgba(6, 10, 26, .62); border: 1px solid rgba(150, 180, 255, .20);
     border-radius: 22px; padding: 10px;
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -85,12 +85,25 @@
                                         rgba(8, 13, 32, .95));
   }
   .fw:focus-visible, button.pill:focus-visible { outline: 2px solid #ffe9a8; outline-offset: 2px; }
+  .fw.newyear {
+    border-color: rgba(255, 215, 106, .8);
+    background: linear-gradient(180deg, rgba(255, 190, 60, .34), rgba(96, 32, 96, .58));
+    animation: nyPulse 1.7s ease-in-out infinite;
+  }
+  .fw.newyear .name { color: #ffe9a8; letter-spacing: .04em; }
+  .fw.newyear.firing { animation: none; }
+  @keyframes nyPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(255, 200, 80, .25); }
+    50% { box-shadow: 0 0 22px rgba(255, 200, 80, .7); }
+  }
 
   @media (max-width: 640px) {
-    .dock { grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 8px; border-radius: 20px; }
+    .dock { grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 8px; border-radius: 20px; }
     .fw { min-height: 58px; border-radius: 14px; padding: 6px 2px 5px; }
-    .fw svg { width: 22px; height: 22px; }
-    .fw .name { font-size: 13px; }
+    .fw svg { width: 21px; height: 21px; }
+    .fw .name { font-size: 12px; }
+    .fw.newyear { grid-column: span 2; }
+    .fw.newyear .name { font-size: 14px; }
     .fw .sub { display: none; }
     .hint { display: none; }
     .hud { justify-content: flex-end; }
@@ -98,6 +111,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .fw { transition: none; }
+    .fw.newyear { animation: none; }
   }
 </style>
 </head>
@@ -107,7 +121,7 @@
 <canvas id="fx" aria-label="Kuala Lumpur night sky. Tap or drag on the sky to launch fireworks there."></canvas>
 
 <div class="hud">
-  <div class="hint">Tap the sky &middot; <b>hold a button to spam</b> &middot; keys 1&ndash;8</div>
+  <div class="hint">Tap the sky &middot; <b>hold a button to spam</b> &middot; keys 1&ndash;9</div>
   <div class="stats">
     <span class="pill"><span class="lab">Score</span><span id="score">0</span></span>
     <span class="pill combo" id="comboPill"><span class="lab">Combo</span><span id="combo">&times;1</span></span>
@@ -153,7 +167,8 @@
     { id: "star",    name: "Star",    sub: "lucky star",    c: "#ffe94d", hues: [52, 45, 200, 130] },
     { id: "crackle", name: "Crackle", sub: "sparkling",     c: "#b6ff4d", hues: [95, 160, 45, 300] },
     { id: "palm",    name: "Palm",    sub: "tropical",      c: "#3dffb0", hues: [155, 130, 45] },
-    { id: "finale",  name: "Finale",  sub: "grand barrage", c: "#c44dff", hues: [280, 320, 200, 45, 130] }
+    { id: "finale",  name: "Finale",  sub: "grand barrage", c: "#c44dff", hues: [280, 320, 200, 45, 130] },
+    { id: "newyear", name: "2027",    sub: "happy new year", c: "#ffd76a", hues: [45, 330, 195] }
   ];
   var byId = {};
   TYPES.forEach(function (t) { byId[t.id] = t; });
@@ -165,6 +180,13 @@
     }
     if (id === "star") {
       return '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1l-5.7 3.1 1.2-6.3L2.8 9.5l6.4-.8z" fill="' + color + '"/></svg>';
+    }
+    if (id === "newyear") {
+      return '<svg viewBox="0 0 24 24" fill="none">' +
+        '<text x="12" y="15.6" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" ' +
+        'font-size="8.2" font-weight="700" fill="' + color + '">2027</text>' +
+        '<circle cx="3.4" cy="5" r="1.3" fill="#ff8fc7"/><circle cx="20.6" cy="5" r="1.3" fill="#7ce7ff"/>' +
+        '<circle cx="5" cy="19.6" r="1.1" fill="#7ce7ff"/><circle cx="19" cy="19.6" r="1.1" fill="#ff8fc7"/></svg>';
     }
     if (id === "ring") {
       return '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" fill="' + color + '"/><ellipse cx="12" cy="12" rx="10" ry="4.2" stroke="' + color + '" stroke-width="1.8" transform="rotate(-18 12 12)"/></svg>';
@@ -184,7 +206,8 @@
 
   TYPES.forEach(function (t, i) {
     var b = document.createElement("button");
-    b.className = "fw"; b.type = "button"; b.dataset.type = t.id;
+    b.className = "fw" + (t.id === "newyear" ? " newyear" : "");
+    b.type = "button"; b.dataset.type = t.id;
     b.style.setProperty("--c", t.c);
     b.setAttribute("aria-label", t.name + " firework (" + t.sub + "). Press and hold to spam.");
     b.innerHTML = burstIcon(t.c, t.id) +
@@ -519,7 +542,7 @@
   }
 
   /* ============================== particles ============================== */
-  var rockets = [], particles = [], flashes = [], rings = [], texts = [];
+  var rockets = [], particles = [], flashes = [], rings = [], texts = [], textP = [];
   var MAXP = 2600;
   var score = 0, launched = 0, combo = 0, lastLaunchAt = 0, shake = 0;
   var elScore = document.getElementById("score"),
@@ -544,15 +567,99 @@
     return Math.max(24, Math.min(n, Math.floor(room * 0.55)));
   }
 
+  /* ============ "HAPPY NEW YEAR 2027" text firework ============ */
+  var textCanvas = document.createElement("canvas");
+  if (document.fonts && document.fonts.load) document.fonts.load('700 80px Fredoka');
+
+  function newYearLayout() {
+    var tw = Math.min(W * 0.88, 840);
+    var g = textCanvas.getContext("2d");
+    g.font = "700 100px Fredoka, system-ui, sans-serif";
+    var w100 = g.measureText("HAPPY NEW YEAR").width || 700;
+    var f1 = 100 * tw / w100;          /* HAPPY NEW YEAR */
+    var f2 = f1 * 1.62;                /* 2027, bigger */
+    var lh1 = f1 * 1.08, gap = f1 * 0.14, lh2 = f2 * 1.04;
+    var th = lh1 + gap + lh2;
+    var maxTh = Math.min(H * 0.52, Math.max(130, horizon * 0.68));
+    if (th > maxTh) {
+      var k = maxTh / th;
+      tw *= k; f1 *= k; f2 *= k; lh1 *= k; gap *= k; lh2 *= k; th = maxTh;
+    }
+    var cy = clamp(H * 0.32, th / 2 + 58, Math.max(th / 2 + 58, horizon * 0.74));
+    return { tw: tw, th: th, f1: f1, f2: f2, lh1: lh1, gap: gap, lh2: lh2, cx: W / 2, cy: cy };
+  }
+
+  function gradHue(nx) { /* pink -> purple -> cyan -> teal across "2027" */
+    var stops = [[0, 332], [0.38, 282], [0.72, 202], [1, 168]], i;
+    for (i = 1; i < stops.length; i++) {
+      if (nx <= stops[i][0]) {
+        var a = stops[i - 1], b = stops[i];
+        return a[1] + (b[1] - a[1]) * ((nx - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return 168;
+  }
+
+  function spawnNewYearText() {
+    var L = newYearLayout(), i, p;
+    /* a fresh greeting replaces the old one so spamming stays readable */
+    for (i = 0; i < textP.length; i++) {
+      p = textP[i];
+      if (p.life > 0.45) p.life = 0.45;
+      p.vy += rand(20, 75);
+    }
+    var cw = Math.ceil(L.tw), ch = Math.ceil(L.th);
+    textCanvas.width = cw; textCanvas.height = ch;
+    var g = textCanvas.getContext("2d");
+    g.clearRect(0, 0, cw, ch);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "700 " + L.f1 + "px Fredoka, system-ui, sans-serif";
+    g.fillText("HAPPY NEW YEAR", cw / 2, L.lh1 / 2);
+    g.font = "700 " + L.f2 + "px Fredoka, system-ui, sans-serif";
+    g.fillText("2027", cw / 2, L.lh1 + L.gap + L.lh2 / 2);
+    var data;
+    try { data = g.getImageData(0, 0, cw, ch).data; } catch (err) { return L; }
+    /* aim for ~1500 sparks whatever the screen size */
+    var step = Math.max(2.1, Math.sqrt(L.tw * L.th * 0.30 / 1500)) * (reduced ? 1.3 : 1);
+    var x0 = L.cx - L.tw / 2, y0 = L.cy - L.th / 2, splitY = L.lh1 + L.gap / 2;
+    var sx, sy;
+    for (sy = step / 2; sy < ch; sy += step) {
+      for (sx = step / 2; sx < cw; sx += step) {
+        if (data[((Math.floor(sy) * cw + Math.floor(sx)) << 2) + 3] < 128) continue;
+        var tx = x0 + sx + rand(-step, step) * 0.26;
+        var ty = y0 + sy + rand(-step, step) * 0.26;
+        var nx = sx / cw, hue, sat, light, roll = Math.random();
+        if (sy < splitY) {           /* gold greeting, white sparkles */
+          if (roll < 0.16) { hue = 45; sat = 18; light = 93; }
+          else { hue = 40 + nx * 16; sat = 100; light = rand(62, 78); }
+        } else {                     /* rainbow year, gold sparkles */
+          if (roll < 0.10) { hue = 45; sat = 100; light = 74; }
+          else { hue = gradHue(nx); sat = 100; light = rand(63, 76); }
+        }
+        var life = rand(3.7, 4.5);
+        textP.push({
+          x: L.cx, y: L.cy,
+          vx: (tx - L.cx) * rand(2.0, 2.7) + rand(-26, 26),
+          vy: (ty - L.cy) * rand(2.0, 2.7) + rand(-26, 26),
+          tx: tx, ty: ty, hue: hue, sat: sat, light: light,
+          size: step * rand(0.34, 0.47), life: life, max: life,
+          phase: Math.random() * 6.283
+        });
+      }
+    }
+    if (textP.length > 3400) textP.splice(0, textP.length - 3400);
+    return L;
+  }
+
   function explode(r) {
     var t = byId[r.type], x = r.x, y = r.y, s = scale();
     var hue = pick(t.hues), hue2 = pick(t.hues), i, a, sp, n;
     flashes.push({ x: x, y: y, r: 30 * s, max: (r.big ? 210 : 140) * s, a: reduced ? 0.35 : 0.8, hue: hue });
     rings.push({ x: x, y: y, r: 6, vr: (r.big ? 340 : 240) * s, a: 0.55, hue: hue });
     if (!reduced) shake = Math.min(9, shake + (r.big ? 5 : 2.2));
-    boom(r.big, t.id === "crackle" || t.id === "finale" || Math.random() < 0.35);
+    boom(r.big, t.id === "crackle" || t.id === "finale" || t.id === "newyear" || Math.random() < 0.35);
 
-    var pts = 10;
+    var pts = 10, scoreY = y - 14;
     if (t.id === "peony") {
       n = budget(Math.floor(150 * s)); pts = 15;
       for (i = 0; i < n; i++) {
@@ -641,6 +748,16 @@
                vy2 * rand(0.55, 0.95) + rand(-25, 25) * s,
                rand(1.6, 2.4), hue, 100, rand(58, 72), 1.9, 130, 0.92, { flick: true });
       }
+    } else if (t.id === "newyear") {
+      pts = 50;
+      var L = spawnNewYearText();
+      scoreY = L.cy - L.th / 2 - 18;
+      for (i = 0; i < 70 * s; i++) { /* burst sparkles around the words */
+        a = Math.random() * 6.283; sp = rand(60, 380) * s;
+        addP(L.cx, L.cy, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.7, 1.5),
+             pick([45, 330, 195, 280]), 100, rand(66, 84), rand(1.4, 2.4), 55, 0.88,
+             { crackle: Math.random() < 0.5, flick: true });
+      }
     } else { /* rainbow sphere fallback (finale shells) */
       n = budget(Math.floor(190 * s)); pts = 25;
       for (i = 0; i < n; i++) {
@@ -654,7 +771,7 @@
     var gained = Math.round(pts * (1 + Math.min(combo, 40) * 0.12));
     score += gained;
     elScore.textContent = score.toLocaleString();
-    texts.push({ x: x, y: y - 14, vy: -46, life: 0.95, str: "+" + gained, hue: hue });
+    texts.push({ x: x, y: scoreY, vy: -46, life: 0.95, str: "+" + gained, hue: hue });
     if (texts.length > 14) texts.shift();
   }
 
@@ -664,27 +781,33 @@
       for (i = 0; i < count; i++) {
         (function (k) {
           setTimeout(function () {
+            if (k === count - 1) { launch("newyear"); return; } /* grand finale greeting */
             var t = pick(TYPES.slice(0, 7));
             launch(t.id,
                    tx != null ? clamp(tx + rand(-W * 0.3, W * 0.3), W * 0.06, W * 0.94) : null,
                    ty != null ? clamp(ty + rand(-H * 0.14, H * 0.1), H * 0.1, horizon * 0.75) : null,
-                   k === count - 1);
+                   false);
           }, k * 105);
         })(i);
       }
       registerLaunch();
       return;
     }
+    if (typeId === "newyear") { /* the greeting always bursts centre-sky */
+      var NL = newYearLayout();
+      tx = NL.cx; ty = NL.cy;
+    }
     var targetX = tx != null ? tx : rand(W * 0.07, W * 0.93);
     var targetY = ty != null ? ty : rand(H * 0.13, Math.max(H * 0.2, horizon * 0.52));
-    var startX = clamp(targetX + rand(-W * 0.16, W * 0.16), W * 0.03, W * 0.97);
+    var spread = typeId === "newyear" ? W * 0.05 : W * 0.16;
+    var startX = clamp(targetX + rand(-spread, spread), W * 0.03, W * 0.97);
     var startY = horizon + 14;
     var dist = Math.hypot(targetX - startX, targetY - startY);
     var flight = clamp(dist / (H * 1.15), 0.55, 1.15);
     rockets.push({
       x: startX, y: startY, px: startX, py: startY,
       vx: (targetX - startX) / flight, vy: (targetY - startY) / flight,
-      targetY: targetY, type: typeId, big: !!big,
+      targetY: targetY, type: typeId, big: !!big || typeId === "newyear",
       hue: pick(byId[typeId].hues)
     });
     registerLaunch();
@@ -810,6 +933,31 @@
       ctx.stroke();
     }
 
+    /* "HAPPY NEW YEAR 2027" sparks: spring into the letters, twinkle, then fall */
+    for (i = textP.length - 1; i >= 0; i--) {
+      var tp = textP[i];
+      tp.life -= dt;
+      if (tp.life <= 0) { textP.splice(i, 1); continue; }
+      var age = tp.max - tp.life, falling = tp.life < 0.85;
+      if (!falling) {
+        tp.vx += (tp.tx - tp.x) * 34 * dt;
+        tp.vy += (tp.ty - tp.y) * 34 * dt;
+        var tdamp = Math.exp(-6.2 * dt);
+        tp.vx *= tdamp; tp.vy *= tdamp;
+      } else {
+        tp.vy += 115 * dt;
+        tp.vx *= Math.exp(-1.2 * dt);
+      }
+      tp.x += tp.vx * dt; tp.y += tp.vy * dt;
+      var talpha = Math.min(1, age * 7) * (falling ? tp.life / 0.85 : 1);
+      talpha *= 0.74 + 0.26 * Math.sin(now * 0.006 + tp.phase);
+      ctx.fillStyle = "hsla(" + tp.hue + "," + tp.sat + "%," + tp.light + "%," +
+                      clamp(talpha, 0, 1).toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, tp.size, 0, 6.29);
+      ctx.fill();
+    }
+
     /* floating score text */
     ctx.globalCompositeOperation = "source-over";
     ctx.textAlign = "center";
@@ -851,7 +999,8 @@
     if (holdTimers[type]) return;
     btn.classList.add("firing");
     launch(type);
-    holdTimers[type] = setInterval(function () { launch(type); }, type === "finale" ? 620 : 150);
+    holdTimers[type] = setInterval(function () { launch(type); },
+      type === "finale" ? 620 : type === "newyear" ? 1150 : 150);
   }
   function stopHold(btn) {
     var type = btn.dataset.type;
@@ -898,7 +1047,7 @@
     if (e.repeat && e.code !== "Space") return;
     audio();
     var idx = parseInt(e.key, 10);
-    if (idx >= 1 && idx <= 8) launch(TYPES[idx - 1].id);
+    if (idx >= 1 && idx <= TYPES.length) launch(TYPES[idx - 1].id);
     else if (e.code === "Space") { e.preventDefault(); launch(pick(TYPES).id); }
     else if (e.key === "a" || e.key === "A") toggleAuto();
     else if (e.key === "m" || e.key === "M") toggleSound();
@@ -916,7 +1065,8 @@
       audio();
       launch(pick(TYPES.slice(0, 7)).id);
       autoTimer = setInterval(function () {
-        launch(Math.random() < 0.12 ? "finale" : pick(TYPES.slice(0, 7)).id);
+        var roll = Math.random();
+        launch(roll < 0.10 ? "finale" : roll < 0.19 ? "newyear" : pick(TYPES.slice(0, 7)).id);
         if (Math.random() < 0.45)
           setTimeout(function () { launch(pick(TYPES.slice(0, 7)).id); }, 260);
       }, 780);
@@ -940,6 +1090,7 @@
   setTimeout(function () { launch("heart", W * 0.62, H * 0.20); }, 750);
   setTimeout(function () { launch("willow", W * 0.82, H * 0.28); }, 1150);
   setTimeout(function () { launch("ring", W * 0.45, H * 0.16); }, 1550);
+  setTimeout(function () { launch("newyear"); }, 2150);
 })();
 </script>
 </body>
