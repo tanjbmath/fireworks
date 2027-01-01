@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="./icons/icon-192.png" type="image/png" />
 <title>Happy New Year 2027</title>
 <meta property="og:title" content="Happy New Year 2027" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,6 +115,14 @@
     .fw.newyear { animation: none; }
   }
 </style>
+<meta name="theme-color" content="#050914">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="New Year 2027">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="./pwa.css">
+<script defer src="./install-app.js"></script>
 </head>
 <body>
 
@@ -129,6 +137,7 @@
     <span class="pill"><span class="lab">Launched</span><span id="launched">0</span></span>
     <button class="pill" id="autoBtn" aria-pressed="false" title="Auto show (A)">Auto&nbsp;Show</button>
     <button class="pill" id="soundBtn" aria-pressed="true" title="Sound on/off (M)">Sound&nbsp;On</button>
+    <button type="button" id="install-app" class="pill pwa-install" aria-haspopup="dialog">Install app</button>
   </div>
 </div>
 
@@ -1325,5 +1334,10 @@
   setTimeout(function () { launch("newyear"); }, 2150);
 })();
 </script>
+<dialog id="pwa-help" class="pwa-dialog fireworks" aria-labelledby="pwa-title">
+  <h2 id="pwa-title">Install Happy New Year 2027</h2>
+  <p id="pwa-instructions"></p>
+  <button type="button" id="pwa-close" class="pwa-close" autofocus>Got it</button>
+</dialog>
 </body>
 </html>
