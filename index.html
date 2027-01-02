@@ -57,7 +57,7 @@
     display: flex; justify-content: center; pointer-events: none;
   }
   .dock {
-    pointer-events: auto; display: grid; grid-template-columns: repeat(9, 1fr);
+    pointer-events: auto; display: grid; grid-template-columns: repeat(8, 1fr);
     gap: 8px; width: min(960px, 100%);
     background: rgba(6, 10, 26, .62); border: 1px solid rgba(150, 180, 255, .20);
     border-radius: 22px; padding: 10px;
@@ -86,25 +86,13 @@
                                         rgba(8, 13, 32, .95));
   }
   .fw:focus-visible, button.pill:focus-visible { outline: 2px solid #ffe9a8; outline-offset: 2px; }
-  .fw.newyear {
-    border-color: rgba(255, 215, 106, .8);
-    background: linear-gradient(180deg, rgba(255, 190, 60, .34), rgba(96, 32, 96, .58));
-    animation: nyPulse 1.7s ease-in-out infinite;
-  }
-  .fw.newyear .name { color: #ffe9a8; letter-spacing: .04em; }
-  .fw.newyear.firing { animation: none; }
-  @keyframes nyPulse {
-    0%, 100% { box-shadow: 0 0 8px rgba(255, 200, 80, .25); }
-    50% { box-shadow: 0 0 22px rgba(255, 200, 80, .7); }
-  }
-
   @media (max-width: 640px) {
     .dock { grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 8px; border-radius: 20px; }
     .fw { min-height: 58px; border-radius: 14px; padding: 6px 2px 5px; }
     .fw svg { width: 21px; height: 21px; }
     .fw .name { font-size: 12px; }
-    .fw.newyear { grid-column: span 2; }
-    .fw.newyear .name { font-size: 14px; }
+
+
     .fw .sub { display: none; }
     .hint { display: none; }
     .hud { justify-content: flex-end; }
@@ -112,7 +100,35 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .fw { transition: none; }
-    .fw.newyear { animation: none; }
+
+  }
+
+  .dock-wrap { flex-direction:column; align-items:center; gap:5px; }
+  .categories { pointer-events:auto; display:flex; width:min(960px,100%); justify-content:center; gap:5px; }
+  .category { appearance:none; flex:1; min-width:0; max-width:160px; min-height:36px; color:#b9c9ea;
+    background:rgba(7,12,28,.92); border:1px solid rgba(150,180,255,.23);
+    border-radius:12px; font:600 13px Fredoka,system-ui,sans-serif; cursor:pointer; }
+  .category[aria-pressed="true"] { color:#ffdf99; border-color:#b88b4c; background:#392a1a; }
+  .category:focus-visible { outline:2px solid #ffe9a8; }
+  .dock { grid-template-columns:repeat(8,minmax(0,1fr)); align-content:start; min-height:86px; }
+  .fw[hidden] { display:none!important; }
+  .fw .name { text-align:center; font-size:12.5px; overflow-wrap:anywhere; }
+  .dock .sub { display:none; }
+  .fw[data-type="finale"]{grid-column:8;grid-row:1}
+  @media(max-width:640px) {
+    .dock { grid-template-columns:repeat(5,minmax(0,1fr)); min-height:116px; gap:5px; padding:6px; }
+    .fw { min-height:49px; border-radius:11px; padding:4px 2px; }
+    .fw .name { font-size:11px; }
+    .fw[data-type='chrysanthemum'] .name,.fw[data-type='crossette'] .name { font-size:clamp(9px,2.55vw,11px);white-space:nowrap; }
+    .fw svg { width:19px;height:19px; }
+    .fw[data-type="finale"]{grid-column:4 / span 2;grid-row:2}
+
+    .category { font-size:clamp(10px,3vw,12px);min-height:34px; }
+  }
+  @media(min-width:641px) and (max-height:500px) {
+    .dock { min-height:69px; padding:6px; gap:5px; }
+    .fw { min-height:53px; padding:4px 1px; }
+    .category { min-height:30px; }
   }
 </style>
 <meta name="theme-color" content="#050914">
@@ -130,7 +146,7 @@
 <canvas id="fx" aria-label="Kuala Lumpur night sky. Tap or drag on the sky to launch fireworks there."></canvas>
 
 <div class="hud">
-  <div class="hint">Tap the sky &middot; <b>hold a button to spam</b> &middot; keys 1&ndash;9</div>
+  <div class="hint">Tap the sky &middot; <b>hold a button to spam</b> &middot; keys 1&ndash;8</div>
   <div class="stats">
     <span class="pill"><span class="lab">Score</span><span id="score">0</span></span>
     <span class="pill combo" id="comboPill"><span class="lab">Combo</span><span id="combo">&times;1</span></span>
@@ -142,6 +158,7 @@
 </div>
 
 <div class="dock-wrap">
+  <div class="categories" id="categories" role="group" aria-label="Firework categories"></div>
   <div class="dock" id="dock" role="group" aria-label="Firework buttons. Press and hold to launch continuously."></div>
 </div>
 
@@ -172,34 +189,51 @@
   var TYPES = [
     { id: "peony",   name: "Peony",   sub: "classic burst", c: "#ff5d8f", hues: [335, 350, 15, 280, 200, 45] },
     { id: "willow",  name: "Willow",  sub: "golden rain",   c: "#ffd76a", hues: [45, 40, 35] },
-    { id: "ring",    name: "Ring",    sub: "saturn ring",   c: "#4dd8ff", hues: [195, 180, 265, 150] },
+    { id: "ring",    name: "Ring",    sub: "open ring",   c: "#4dd8ff", hues: [195, 180, 265, 150] },
     { id: "heart",   name: "Heart",   sub: "for love",      c: "#ff4d6d", hues: [345, 355, 330] },
     { id: "star",    name: "Star",    sub: "lucky star",    c: "#ffe94d", hues: [52, 45, 200, 130] },
     { id: "crackle", name: "Crackle", sub: "sparkling",     c: "#b6ff4d", hues: [95, 160, 45, 300] },
     { id: "palm",    name: "Palm",    sub: "tropical",      c: "#3dffb0", hues: [155, 130, 45] },
     { id: "finale",  name: "Finale",  sub: "grand barrage", c: "#c44dff", hues: [280, 320, 200, 45, 130] },
-    { id: "newyear", name: "2027",    sub: "happy new year", c: "#ffd76a", hues: [45, 330, 195] }
+    {"id": "chrysanthemum", "name": "Chrysanthemum", "sub": "radiant petals", "c": "#ff9b72", "hues": [13, 335, 48], "group": "Blooms"},
+    {"id": "dahlia", "name": "Dahlia", "sub": "large colour stars", "c": "#fcaaff", "hues": [315, 195, 120], "group": "Blooms"},
+    {"id": "pistil", "name": "Pistil", "sub": "double sphere", "c": "#8bbcff", "hues": [210, 272, 340], "group": "Blooms"},
+    {"id": "diadem", "name": "Diadem", "sub": "colour-changing tips", "c": "#ff5e88", "hues": [340, 190, 120], "group": "Blooms"},
+    {"id": "brocade", "name": "Brocade", "sub": "shimmering crown", "c": "#ffe1a0", "hues": [39, 45, 50], "group": "Cascades"},
+    {"id": "kamuro", "name": "Kamuro", "sub": "golden curtain", "c": "#ffc966", "hues": [38, 41, 45], "group": "Cascades"},
+    {"id": "horsetail", "name": "Horsetail", "sub": "falling waterfall", "c": "#f9e9bb", "hues": [45, 52, 200], "group": "Cascades"},
+    {"id": "leaves", "name": "Falling Leaves", "sub": "drifting embers", "c": "#ffbe73", "hues": [35, 55, 115], "group": "Cascades"},
+    {"id": "crossette", "name": "Crossette", "sub": "splitting crosses", "c": "#ff9cdf", "hues": [325, 200, 45], "group": "Specials"},
+    {"id": "fish", "name": "Flying Fish", "sub": "darting lights", "c": "#9dffba", "hues": [115, 180, 310], "group": "Specials"},
+    {"id": "thousand", "name": "Thousand Blooms", "sub": "flower clusters", "c": "#ffb5fc", "hues": [335, 190, 50, 125], "group": "Specials"},
+    {"id": "butterfly", "name": "Butterfly", "sub": "winged pattern", "c": "#f59aff", "hues": [315, 270, 195], "group": "Specials"},
+    {"id": "spider", "name": "Spider", "sub": "long golden rays", "c": "#ffd5a0", "hues": [38, 48, 55], "group": "Specials"}
   ];
   var byId = {};
   TYPES.forEach(function (t) { byId[t.id] = t; });
+  var BURSTS=TYPES.filter(function(t){return t.id!=="finale";});
+  var categories={Classic:["peony","willow","ring","heart","star","crackle","palm"],
+    Blooms:["peony","chrysanthemum","dahlia","pistil","diadem"],
+    Cascades:["willow","palm","brocade","kamuro","horsetail","leaves"],
+    Patterns:["ring","heart","star","butterfly"],
+    Specials:["crackle","crossette","fish","thousand","spider"]};
+  var selectedCategory="Classic";
 
   function burstIcon(color, id) {
     var s = "", i, a, x1, y1, x2, y2;
+    if(id==="butterfly")return '<svg viewBox="0 0 24 24" fill="none"><path d="M12 11C4 1 0 7 5 12C0 22 9 22 12 14C15 22 24 22 19 12C24 7 20 1 12 11Z" stroke="'+color+'" stroke-width="1.8"/><path d="M12 7v12" stroke="'+color+'"/></svg>';
+    if(id==="crossette")return '<svg viewBox="0 0 24 24" stroke="'+color+'" stroke-width="1.7"><path d="M5 1v8M1 5h8M19 4v8M15 8h8M10 14v9M5 18h10"/></svg>';
+    if(id==="pistil")return '<svg viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.6"><circle cx="12" cy="12" r="10" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="4.5" stroke="#ffe7a0" stroke-dasharray="2 1"/></svg>';
+    if(id==="horsetail"||id==="kamuro"||id==="brocade"||id==="leaves")return '<svg viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-linecap="round" stroke-width="1.4"><path d="M12 2Q3 3 2 21M12 2Q7 5 7 23M12 2v20M12 2Q17 5 17 23M12 2Q21 3 22 21"/></svg>';
+    if(id==="fish")return '<svg viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.6"><path d="M3 4q9 0 4 6t7 3M14 2q-3 6 5 8M3 17q5-5 10 4"/></svg>';
     if (id === "heart") {
       return '<svg viewBox="0 0 24 24" fill="none"><path d="M12 20.5C6 15.5 3.5 12.3 3.5 9.2 3.5 6.4 5.6 4.5 8 4.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.4 0 4.5 1.9 4.5 4.7 0 3.1-2.5 6.3-8.5 11.3z" fill="' + color + '"/></svg>';
     }
     if (id === "star") {
       return '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1l-5.7 3.1 1.2-6.3L2.8 9.5l6.4-.8z" fill="' + color + '"/></svg>';
     }
-    if (id === "newyear") {
-      return '<svg viewBox="0 0 24 24" fill="none">' +
-        '<text x="12" y="15.6" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" ' +
-        'font-size="8.2" font-weight="700" fill="' + color + '">2027</text>' +
-        '<circle cx="3.4" cy="5" r="1.3" fill="#ff8fc7"/><circle cx="20.6" cy="5" r="1.3" fill="#7ce7ff"/>' +
-        '<circle cx="5" cy="19.6" r="1.1" fill="#7ce7ff"/><circle cx="19" cy="19.6" r="1.1" fill="#ff8fc7"/></svg>';
-    }
     if (id === "ring") {
-      return '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" fill="' + color + '"/><ellipse cx="12" cy="12" rx="10" ry="4.2" stroke="' + color + '" stroke-width="1.8" transform="rotate(-18 12 12)"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="10" ry="4.2" stroke="' + color + '" stroke-width="1.8" transform="rotate(-18 12 12)"/></svg>';
     }
     var n = id === "willow" || id === "palm" ? 7 : 10;
     for (i = 0; i < n; i++) {
@@ -214,16 +248,35 @@
     return '<svg viewBox="0 0 24 24" fill="none">' + s + '<circle cx="12" cy="12" r="2" fill="#fff"/></svg>';
   }
 
+  var categoriesEl=document.getElementById("categories");
+  Object.keys(categories).forEach(function(name){
+    var b=document.createElement("button"); b.className="category"; b.type="button"; b.textContent=name;
+    b.dataset.category=name; b.setAttribute("aria-pressed",name===selectedCategory?"true":"false");
+    b.addEventListener("click",function(){selectCategory(name);}); categoriesEl.appendChild(b);
+  });
+  function selectCategory(name) {
+    if(!categories[name])return;
+    selectedCategory=name;
+    Array.from(categoriesEl.children).forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.category===name));});
+    Array.from(dock.children).forEach(function(b){
+      var visible=categories[name].includes(b.dataset.type)||b.dataset.type==="finale";
+      if(!visible&&typeof holdTimers!=="undefined")stopHold(b);
+      b.hidden=!visible;
+      var order=categories[name].indexOf(b.dataset.type);
+      b.style.order=order<0?90:order;
+    });
+  }
   TYPES.forEach(function (t, i) {
     var b = document.createElement("button");
-    b.className = "fw" + (t.id === "newyear" ? " newyear" : "");
+    b.className = "fw";
     b.type = "button"; b.dataset.type = t.id;
     b.style.setProperty("--c", t.c);
     b.setAttribute("aria-label", t.name + " firework (" + t.sub + "). Press and hold to spam.");
     b.innerHTML = burstIcon(t.c, t.id) +
-      '<span class="name">' + t.name + '</span><span class="sub">' + t.sub + " &middot; " + (i + 1) + "</span>";
+      '<span class="name">' + ({chrysanthemum:'Chrysanth.',thousand:'1000 Blooms',leaves:'Falling Leaves'}[t.id]||t.name) + '</span><span class="sub">' + t.sub + " &middot; " + (i + 1) + "</span>";
     dock.appendChild(b);
   });
+  selectCategory("Classic");
 
   /* ============================== KL skyline (background) ============================== */
   var twinkles = [];
@@ -552,7 +605,6 @@
       star:    {body:.73, low:.42, tail:.31, sparkle:"star", fizz:.105,pitch:1.12,snap:.11},
       crackle: {body:.66, low:.49, tail:.36, sparkle:"crackle",fizz:.22,pitch:1.04,snap:.14},
       palm:    {body:.82, low:.77, tail:.51, sparkle:"palm", fizz:.085,pitch:.86,snap:.09},
-      newyear: {body:1.00,low:1.00,tail:.80,sparkle:"grand", fizz:.19,pitch:.82,snap:.15},
       finale:  {body:1.00,low:.95,tail:.67,sparkle:"grand", fizz:.16,pitch:.86,snap:.13}
     };
     function forget(v) {
@@ -626,8 +678,9 @@
       else noiseLayer(v,t,Math.min(.38,flight),.035,"highpass",950,.6,1800);
     }
     function burstSfx(r) {
-      var typ=types[r.type]||types.peony, high=clamp((horizon-r.y)/Math.max(1,horizon),0,1);
-      var x=(r.x/W)*2-1, big=!!r.big||r.type==="newyear", v=makeVoice("burst",x,high,big);
+      var alias={chrysanthemum:"peony",dahlia:"peony",pistil:"ring",diadem:"peony",brocade:"willow",kamuro:"willow",horsetail:"willow",leaves:"willow",crossette:"crackle",fish:"crackle",thousand:"crackle",butterfly:"heart",spider:"palm"};
+      var typ=types[r.type]||types[alias[r.type]]||types.peony, high=clamp((horizon-r.y)/Math.max(1,horizon),0,1);
+      var x=(r.x/W)*2-1, big=!!r.big, v=makeVoice("burst",x,high,big);
       if(!v)return;
       // Slight distant response delay is audiovisual timing only, not a
       // simulation of a physical pyrotechnic device.
@@ -684,7 +737,7 @@
 
 
   /* ============================== particles ============================== */
-  var rockets = [], particles = [], flashes = [], smoke = [], texts = [], textP = [];
+  var rockets = [], particles = [], flashes = [], smoke = [], texts = [];
   var MAXP = 2400, MAXROCKETS = 56, MAXSMOKE = 74;
   var sparkAtlas = [], smokeAtlas = [], streakAtlas=[], particlePool=[];
   var FXDPR=1, drawTier=0, frameAverage=16.7, slowFrames=0, calmFrames=0, frameClock=0;
@@ -698,7 +751,7 @@
     if(reduced||ms<=0||document.hidden)return;
     frameAverage=frameAverage*.91+Math.min(ms,100)*.09;
     frameClock+=Math.min(ms,250);
-    var load=particles.length+textP.length*.65+rockets.length*9;
+    var load=particles.length+rockets.length*9;
     var heavy=load>(Math.min(W,H)<550?850:1250);
     if(frameAverage>23&&heavy){slowFrames++;calmFrames=0;}
     else if(frameAverage<19||load<350){calmFrames++;slowFrames=Math.max(0,slowFrames-1);}
@@ -708,7 +761,7 @@
     else if(frameClock>1900&&calmFrames>70&&drawTier>0){drawTier--;frameClock=slowFrames=calmFrames=0;applyFxResolution();}
   }
   function loadedFx(){
-    return drawTier>0||particles.length+textP.length*.6+rockets.length*10>(Math.min(W,H)<550?720:1150);
+    return drawTier>0||particles.length+rockets.length*10>(Math.min(W,H)<550?720:1150);
   }
   var visualR = mulberry(13782); // isolated decorative RNG; no gameplay/random type changes
   var score = 0, launched = 0, combo = 0, lastLaunchAt = 0, shake = 0;
@@ -774,6 +827,13 @@
     p.hue=hue;p.sat=sat;p.light=light;p.hi=((Math.round(hue/15)%24)+24)%24;
     p.size=size;p.grav=grav;p.drag=Math.max(drag,(opt&&opt.comet)?.90:.948);
     p.flick=opt&&opt.flick;p.crackle=opt&&opt.crackle;p.tw=(opt&&opt.tw)||1;p.comet=opt&&opt.comet;
+    p.kind=opt&&opt.kind||"";p.trailTime=opt&&opt.tail!==undefined?opt.tail:.095;
+    p.drag=opt&&opt.exact?drag:p.drag;
+    p.splitAt=opt&&opt.splitAt||0;p.changeHue=opt&&opt.changeHue;
+    p.changeAt=opt&&opt.changeAt||0;p.changed=false;p.splitDone=false;
+    p.motion=opt&&opt.motion||0;p.phase2=visualR()*6.283;p.seedSpeed=Math.hypot(vx,vy);
+    p.histCount=1;p.histHead=0;p.histClock=0;
+    if(p.trailTime>.12){if(!p.hx){p.hx=new Float32Array(16);p.hy=new Float32Array(16);}p.hx[0]=x;p.hy[0]=y;}
     p.phase=visualR()*6.283;p.shimmer=1.4+visualR()*2.1;
     p.outer="hsl("+hue+",95%,60%)";p.inner="hsl("+hue+","+sat+"%,"+light+"%)";
     particles.push(p);
@@ -786,90 +846,118 @@
     return Math.max(24, Math.min(Math.floor(n*density), Math.floor(room * 0.55)));
   }
 
-  /* ============ "HAPPY NEW YEAR 2027" text firework ============ */
-  var textCanvas = document.createElement("canvas");
-  if (document.fonts && document.fonts.load) document.fonts.load('700 80px Fredoka');
-
-  function newYearLayout() {
-    var tw = Math.min(W * 0.88, 840);
-    var g = textCanvas.getContext("2d");
-    g.font = "700 100px Fredoka, system-ui, sans-serif";
-    var w100 = g.measureText("HAPPY NEW YEAR").width || 700;
-    var f1 = 100 * tw / w100;          /* HAPPY NEW YEAR */
-    var f2 = f1 * 1.62;                /* 2027, bigger */
-    var lh1 = f1 * 1.08, gap = f1 * 0.14, lh2 = f2 * 1.04;
-    var th = lh1 + gap + lh2;
-    var maxTh = Math.min(H * 0.52, Math.max(130, horizon * 0.68));
-    if (th > maxTh) {
-      var k = maxTh / th;
-      tw *= k; f1 *= k; f2 *= k; lh1 *= k; gap *= k; lh2 *= k; th = maxTh;
-    }
-    var cy = clamp(H * 0.32, th / 2 + 58, Math.max(th / 2 + 58, horizon * 0.74));
-    return { tw: tw, th: th, f1: f1, f2: f2, lh1: lh1, gap: gap, lh2: lh2, cx: W / 2, cy: cy };
+  // Original screen-animation profiles; values are canvas pixels and visual time only.
+  var pendingBlooms=[];
+  function spherePoint(i,n,phase){
+    var z=1-2*(i+.5)/n,rad=Math.sqrt(Math.max(0,1-z*z)),a=i*2.39996323+phase;
+    return [Math.cos(a)*rad,Math.sin(a)*rad,z];
   }
-
-  function gradHue(nx) { /* pink -> purple -> cyan -> teal across "2027" */
-    var stops = [[0, 332], [0.38, 282], [0.72, 202], [1, 168]], i;
-    for (i = 1; i < stops.length; i++) {
-      if (nx <= stops[i][0]) {
-        var a = stops[i - 1], b = stops[i];
-        return a[1] + (b[1] - a[1]) * ((nx - a[0]) / (b[0] - a[0]));
+  function renderBurst(id,x,y,s,hue,hue2) {
+    var n,i,a,k,v,phase=rand(0,6.283),gold=43,opts;
+    function star(vx,vy,life,h,size,g,drag,tail,other){
+      var o=Object.assign({tail:tail,exact:true},other||{});
+      addP(x,y,vx*s,vy*s,life,h,100,rand(73,90),size*s,g*s,drag,o);
+    }
+    var shapeRoll=rand(-.32,.32), shapeYaw=rand(-.65,.65), shapePitch=rand(-.58,.58);
+    if(visualR()<.24){shapeYaw=rand(.65,1.0)*(visualR()<.5?-1:1);}
+    if(id==="ring"){shapeYaw=rand(.28,1.13)*(visualR()<.5?-1:1);shapeRoll=rand(-.74,.74);}
+    var rx=Math.cos(shapeRoll),ry=Math.sin(shapeRoll), cyaw=Math.cos(shapeYaw),syaw=Math.sin(shapeYaw),
+        cpitch=Math.cos(shapePitch),spitch=Math.sin(shapePitch);
+    function shapeStar(vx,vy,life,h,size,g,drag,tail) {
+      if(visualR()<.075)return; // scattered gaps, not a perfect vector outline
+      var jitter=rand(.955,1.045),sx=vx*jitter+rand(-7,7),sy=vy*jitter+rand(-7,7);
+      var x1=sx*cyaw,y1=sy*cpitch+sx*syaw*spitch,z1=sx*syaw*cpitch-sy*spitch;
+      var depth=1+z1/1750;
+      star((x1*rx-y1*ry)*depth,(x1*ry+y1*rx)*depth,
+           life*rand(.72,1.09),h+rand(-5,5),size*rand(.67,1.19)*depth,g*rand(.92,1.07),drag,tail,
+           {flick:visualR()<.35});
+    }
+    function sphere(count,speed,life,h,tail,g,drag,size,extra){
+      var n=budget(count);
+      for(var i=0;i<n;i++){
+        var p=spherePoint(i,n,phase),m=speed*rand(.92,1.06),depth=1+p[2]*.09;
+        star(p[0]*m*depth,p[1]*m*depth,life*rand(.85,1.15),
+          typeof h==="function"?h(i,p):h,size*rand(.75,1.18)*depth,g,drag,tail,extra);
       }
     }
-    return 168;
-  }
-
-  function spawnNewYearText() {
-    var L = newYearLayout(), i, p;
-    /* a fresh greeting replaces the old one so spamming stays readable */
-    for (i = 0; i < textP.length; i++) {
-      p = textP[i];
-      if (p.life > 0.45) p.life = 0.45;
-      p.vy += rand(20, 75);
-    }
-    var cw = Math.ceil(L.tw), ch = Math.ceil(L.th);
-    textCanvas.width = cw; textCanvas.height = ch;
-    var g = textCanvas.getContext("2d");
-    g.clearRect(0, 0, cw, ch);
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = "700 " + L.f1 + "px Fredoka, system-ui, sans-serif";
-    g.fillText("HAPPY NEW YEAR", cw / 2, L.lh1 / 2);
-    g.font = "700 " + L.f2 + "px Fredoka, system-ui, sans-serif";
-    g.fillText("2027", cw / 2, L.lh1 + L.gap + L.lh2 / 2);
-    var data;
-    try { data = g.getImageData(0, 0, cw, ch).data; } catch (err) { return L; }
-    /* aim for ~1500 sparks whatever the screen size */
-    var step = Math.max(2.1, Math.sqrt(L.tw * L.th * 0.30 / 1500)) * (reduced ? 1.3 : 1);
-    var x0 = L.cx - L.tw / 2, y0 = L.cy - L.th / 2, splitY = L.lh1 + L.gap / 2;
-    var sx, sy;
-    for (sy = step / 2; sy < ch; sy += step) {
-      for (sx = step / 2; sx < cw; sx += step) {
-        if (data[((Math.floor(sy) * cw + Math.floor(sx)) << 2) + 3] < 128) continue;
-        var tx = x0 + sx + rand(-step, step) * 0.26;
-        var ty = y0 + sy + rand(-step, step) * 0.26;
-        var nx = sx / cw, hue, sat, light, roll = Math.random();
-        if (sy < splitY) {           /* gold greeting, white sparkles */
-          if (roll < 0.16) { hue = 45; sat = 18; light = 93; }
-          else { hue = 40 + nx * 16; sat = 100; light = rand(62, 78); }
-        } else {                     /* rainbow year, gold sparkles */
-          if (roll < 0.10) { hue = 45; sat = 100; light = 74; }
-          else { hue = gradHue(nx); sat = 100; light = rand(63, 76); }
+    switch(id){
+      case "peony": sphere(185,400,1.45,hue,.012,34,.975,2.25);break;
+      case "chrysanthemum": sphere(185,395,1.68,hue,.34,38,.978,1.8);break;
+      case "dahlia": sphere(66,455,1.80,hue,.025,42,.980,3.05);break;
+      case "pistil":
+        sphere(145,425,1.7,hue,.12,35,.977,2.0);
+        sphere(72,197,1.45,(hue+140)%360,.024,28,.979,2.4);break;
+      case "diadem": sphere(165,405,1.95,gold,.30,38,.978,1.9,{changeHue:hue,changeAt:.72});break;
+      case "willow": sphere(145,290,3.5,gold,.46,90,.980,1.6,{flick:true});break;
+      case "brocade": sphere(190,330,3.1,function(){return rand(38,50);},.54,83,.980,1.5,{flick:true});break;
+      case "kamuro": sphere(230,265,4.6,function(){return rand(35,47);},.68,78,.985,1.45,{flick:true});break;
+      case "horsetail":
+        n=budget(120);
+        for(i=0;i<n;i++){a=rand(-1,1);star(a*rand(35,115),rand(-80,30),rand(2.8,4.1),gold,1.6,105,.982,.62,{flick:true});}
+        break;
+      case "palm":
+        n=budget(12);
+        for(i=0;i<Math.min(12,n);i++){
+          a=-Math.PI/2+(i/11-.5)*3.40+rand(-.055,.055);
+          v=rand(330,390);star(Math.cos(a)*v,Math.sin(a)*v,2.8,gold,3.05,130,.983,.62,{flick:true});
+          for(k=0;k<4;k++)star(Math.cos(a)*v*rand(.8,1.0)+rand(-13,13),Math.sin(a)*v*rand(.85,1.02)+rand(-10,10),rand(1.5,2.55),gold,1.2,135,.980,.46,{flick:true});
+        }break;
+      case "ring":
+        n=budget(112);
+        for(i=0;i<n;i++){a=(i+rand(-.38,.38))/n*6.283;
+          shapeStar(Math.cos(a)*405,Math.sin(a)*405,rand(1.35,1.85),hue,2.2,32,.978,.025);}
+        break;
+      case "heart":
+        n=budget(116);
+        for(i=0;i<n;i++){a=(i+rand(-.45,.45))/n*6.283;
+          var hx=16*Math.pow(Math.sin(a),3),hy=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
+          shapeStar(hx*25,-hy*25,rand(1.48,1.82),hue,2.2,24,.977,.025);}
+        break;
+      case "star":
+        n=budget(120);
+        for(i=0;i<n;i++){var u=clamp((i+rand(-.38,.38))/n*10,0,9.999),edge=Math.floor(u),m=u-edge; a=-Math.PI/2+edge*Math.PI/5;
+          var r1=edge%2?180:405,r2=edge%2?405:180,b=a+Math.PI/5;
+          shapeStar(Math.cos(a)*r1*(1-m)+Math.cos(b)*r2*m,Math.sin(a)*r1*(1-m)+Math.sin(b)*r2*m,rand(1.45,1.85),hue,2.2,25,.977,.022);}
+        break;
+      case "butterfly":
+        n=budget(144);
+        for(i=0;i<n;i++){
+          var half=Math.ceil(n/2),side=i<half?-1:1,u=clamp(((i%half)+rand(-.42,.42))/half*4,0,3.9999),j=Math.floor(u),m=u-j;
+          // Four visibly separate rounded lobes using a continuous sampled silhouette.
+          var curves=[[[22,-18],[95,-290],[390,-380],[380,-180]],[[380,-180],[372,-80],[230,-48],[208,0]],
+            [[208,0],[355,45],[345,258],[216,263]],[[216,263],[115,270],[54,112],[22,-18]]];
+          var b=curves[j],c=1-m,px=c*c*c*b[0][0]+3*c*c*m*b[1][0]+3*c*m*m*b[2][0]+m*m*m*b[3][0],
+            py=c*c*c*b[0][1]+3*c*c*m*b[1][1]+3*c*m*m*b[2][1]+m*m*m*b[3][1];
+          shapeStar(side*px,py,rand(1.55,1.95),i<half?hue:hue2,2.15,26,.978,.035);
         }
-        var life = rand(3.7, 4.5);
-        textP.push({
-          x: L.cx, y: L.cy,
-          vx: (tx - L.cx) * rand(2.0, 2.7) + rand(-26, 26),
-          vy: (ty - L.cy) * rand(2.0, 2.7) + rand(-26, 26),
-          tx: tx, ty: ty, hue: hue, sat: sat, light: light,
-          size: step * rand(0.34, 0.47), life: life, max: life,
-          phase: Math.random() * 6.283, color:"hsl("+hue+","+sat+"%,"+light+"%)"
-        });
-      }
+        for(i=0;i<12;i++)shapeStar(rand(-5,5),-235+i*30,1.8,gold,1.7,26,.978,.020);break;
+      case "crackle":
+        sphere(116,375,1.8,hue,.12,45,.979,1.8,{flick:true,crackle:true});break;
+      case "spider":
+        sphere(36,480,1.1,gold,.48,19,.982,2.35);break;
+      case "leaves":
+        n=budget(80);
+        for(i=0;i<n;i++){a=rand(0,6.283);v=rand(110,245);star(Math.cos(a)*v,Math.sin(a)*v,rand(2.5,4.1),hue,2.3,48,.970,.075,{kind:"leaf",motion:rand(24,45),flick:true});}
+        break;
+      case "fish":
+        n=budget(75);
+        for(i=0;i<n;i++){a=rand(0,6.283);v=rand(155,330);star(Math.cos(a)*v,Math.sin(a)*v,rand(1.3,2.2),i%3?hue:hue2,1.9,35,.984,.19,{kind:"fish",motion:rand(2.5,5.5),flick:true});}
+        break;
+      case "crossette":
+        n=budget(38);
+        for(i=0;i<n;i++){var p=spherePoint(i,n,phase);
+          star(p[0]*350,p[1]*350,1.4,hue,2.4,34,.982,.23,{splitAt:rand(.46,.65),kind:"cross"});}
+        break;
+      case "thousand":
+        // Bounded visual sub-bursts. Each is still part of one scored launch.
+        n=Math.min(18,Math.max(8,Math.floor(budget(32)/2)));
+        for(i=0;i<n&&pendingBlooms.length<100;i++){
+          var p=spherePoint(i,n,phase),rr=rand(70,165)*s;
+          pendingBlooms.push({x:x+p[0]*rr,y:y+p[1]*rr,delay:rand(.22,.68),s:s*rand(.27,.43),hue:pick([hue,hue2,45,125,195,330])});
+        }
+        sphere(30,260,.8,gold,.12,32,.978,1.4);break;
     }
-    if (textP.length > 3400) textP.splice(0, textP.length - 3400);
-    return L;
   }
-
   function explode(r) {
     var t = byId[r.type], x = r.x, y = r.y, s = scale();
     var hue = pick(t.hues), hue2 = pick(t.hues), i, a, sp, n;
@@ -882,114 +970,11 @@
     if (!reduced) shake = Math.min(2, shake + (r.big ? .9 : .35));
     boom(r);
 
-    var pts = 10, scoreY = y - 14;
-    if (t.id === "peony") {
-      n = budget(Math.floor(150 * s)); pts = 15;
-      for (i = 0; i < n; i++) {
-        a = Math.random() * 6.283; sp = (60 + Math.pow(Math.random(), 0.55) * 300) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(1.1, 1.9),
-             Math.random() < 0.72 ? hue : hue2, 100, rand(58, 74), rand(1.6, 2.8), 55, 0.86);
-      }
-      for (i = 0; i < 26 * s; i++) { /* white core */
-        a = Math.random() * 6.283; sp = rand(20, 110) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.5, 0.9), hue, 30, 92, 2, 30, 0.85);
-      }
-    } else if (t.id === "willow") {
-      n = budget(Math.floor(120 * s)); pts = 18;
-      for (i = 0; i < n; i++) {
-        a = Math.random() * 6.283; sp = rand(90, 265) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 26 * s, rand(2.4, 3.6),
-             rand(36, 50), 100, rand(58, 72), rand(1.5, 2.4), 88, 0.90,
-             { flick: true, tw: 1.15 });
-      }
-    } else if (t.id === "ring") {
-      n = budget(Math.floor(110 * s)); pts = 16;
-      var tilt = rand(-0.5, 0.5), sq = rand(0.42, 0.72), R0 = rand(250, 320) * s;
-      for (i = 0; i < n; i++) {
-        a = (i / n) * 6.283 + rand(-0.02, 0.02);
-        var ex = Math.cos(a) * R0, ey = Math.sin(a) * R0 * sq;
-        var vx = ex * Math.cos(tilt) - ey * Math.sin(tilt);
-        var vy = ex * Math.sin(tilt) + ey * Math.cos(tilt);
-        addP(x, y, vx, vy, rand(1.4, 1.9), i % 9 === 0 ? 50 : hue, 100, rand(60, 74), 2.4, 42, 0.88);
-      }
-      for (i = 0; i < 44 * s; i++) { /* inner sphere */
-        a = Math.random() * 6.283; sp = rand(30, 120) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.9, 1.4), hue2, 100, 70, 2, 45, 0.86);
-      }
-    } else if (t.id === "heart") {
-      n = budget(Math.floor(130 * s)); pts = 20;
-      for (i = 0; i < n; i++) {
-        var u = (i / n) * 6.283;
-        var hx = 16 * Math.pow(Math.sin(u), 3);
-        var hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
-        var k = 15.5 * s * rand(0.96, 1.04);
-        addP(x, y, hx * k / 1.55, -hy * k / 1.55, rand(1.6, 2.2),
-             rand(338, 358), 100, rand(60, 74), rand(1.9, 2.9), 26, 0.90, { flick: Math.random() < 0.4 });
-      }
-      for (i = 0; i < 20 * s; i++) {
-        a = Math.random() * 6.283; sp = rand(15, 70) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.8, 1.3), 45, 100, 78, 1.8, 20, 0.88);
-      }
-    } else if (t.id === "star") {
-      pts = 20;
-      var verts = [], vi;
-      for (vi = 0; vi < 10; vi++) {
-        var va = -Math.PI / 2 + vi * Math.PI / 5;
-        var vr2 = (vi % 2 === 0 ? 300 : 128) * s;
-        verts.push([Math.cos(va) * vr2, Math.sin(va) * vr2]);
-      }
-      n = budget(Math.floor(150 * s));
-      for (i = 0; i < n; i++) {
-        var e = Math.floor(Math.random() * 10), f = Math.random();
-        var p0 = verts[e], p1 = verts[(e + 1) % 10];
-        addP(x, y,
-             (p0[0] + (p1[0] - p0[0]) * f) * rand(0.97, 1.03),
-             (p0[1] + (p1[1] - p0[1]) * f) * rand(0.97, 1.03),
-             rand(1.5, 2.1), Math.random() < 0.8 ? hue : 50, 100, rand(62, 76), 2.4, 30, 0.90,
-             { flick: Math.random() < 0.35 });
-      }
-    } else if (t.id === "crackle") {
-      n = budget(Math.floor(130 * s)); pts = 18;
-      for (i = 0; i < n; i++) {
-        a = Math.random() * 6.283; sp = rand(70, 310) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(1.2, 2.0),
-             Math.random() < 0.6 ? hue : hue2, 100, rand(60, 75), rand(1.6, 2.6), 60, 0.87,
-             { crackle: true, flick: true });
-      }
-    } else if (t.id === "palm") {
-      pts = 18;
-      var fronds = 11;
-      for (i = 0; i < fronds; i++) {
-        a = -Math.PI / 2 + (i / (fronds - 1) - 0.5) * 2.15 + rand(-0.05, 0.05);
-        sp = rand(300, 380) * s;
-        var vx2 = Math.cos(a) * sp, vy2 = Math.sin(a) * sp;
-        addP(x, y, vx2, vy2, rand(2.0, 2.7), Math.random() < 0.7 ? hue : 45, 100, 66, 3.6, 150, 0.93,
-             { tw: 2.6, flick: true });
-        var j;
-        for (j = 0; j < 7; j++) /* frond leaflets */
-          addP(x, y, vx2 * rand(0.55, 0.95) + rand(-40, 40) * s,
-               vy2 * rand(0.55, 0.95) + rand(-25, 25) * s,
-               rand(1.6, 2.4), hue, 100, rand(58, 72), 1.9, 130, 0.92, { flick: true });
-      }
-    } else if (t.id === "newyear") {
-      pts = 50;
-      var L = spawnNewYearText();
-      scoreY = L.cy - L.th / 2 - 18;
-      for (i = 0; i < 70 * s; i++) { /* burst sparkles around the words */
-        a = Math.random() * 6.283; sp = rand(60, 380) * s;
-        addP(L.cx, L.cy, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.7, 1.5),
-             pick([45, 330, 195, 280]), 100, rand(66, 84), rand(1.4, 2.4), 55, 0.88,
-             { crackle: Math.random() < 0.5, flick: true });
-      }
-    } else { /* rainbow sphere fallback (finale shells) */
-      n = budget(Math.floor(190 * s)); pts = 25;
-      for (i = 0; i < n; i++) {
-        a = Math.random() * 6.283; sp = (50 + Math.pow(Math.random(), 0.5) * 330) * s;
-        addP(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(1.2, 2.1),
-             (a / 6.283) * 360, 100, rand(60, 74), rand(1.7, 2.9), 52, 0.86,
-             { crackle: Math.random() < 0.3, flick: Math.random() < 0.3 });
-      }
-    }
+      var points={peony:15,willow:18,ring:16,heart:20,star:20,crackle:18,palm:18,
+        chrysanthemum:16,dahlia:16,pistil:18,diadem:18,brocade:18,kamuro:20,horsetail:18,
+        leaves:18,crossette:20,fish:18,thousand:22,butterfly:20,spider:17};
+      var pts=points[t.id]||15,scoreY=y-14;
+      renderBurst(t.id,x,y,s,hue,hue2);
 
     var gained = Math.round(pts * (1 + Math.min(combo, 40) * 0.12));
     score += gained;
@@ -999,30 +984,30 @@
   }
 
   function launch(typeId, tx, ty, big) {
+    if(!byId[typeId])return;
     if (typeId === "finale") {
       var count = big ? 9 : 7, i;
+      var first=["peony","chrysanthemum","dahlia","pistil","diadem","palm"];
+      var middle=["chrysanthemum","pistil","crackle","crossette","thousand","brocade"];
+      var ending=pick(["kamuro","brocade","willow"]);
       for (i = 0; i < count; i++) {
         (function (k) {
           setTimeout(function () {
-            if (k === count - 1) { launch("newyear"); return; } /* grand finale greeting */
-            var t = pick(TYPES.slice(0, 7));
-            launch(t.id,
-                   tx != null ? clamp(tx + rand(-W * 0.3, W * 0.3), W * 0.06, W * 0.94) : null,
-                   ty != null ? clamp(ty + rand(-H * 0.14, H * 0.1), H * 0.1, horizon * 0.75) : null,
-                   false);
-          }, k * 105);
+            var last=k===count-1,kind=last?ending:(k<count/2?pick(first):pick(middle));
+            var cx=tx!=null?tx:W*.5;
+            var cy=ty!=null?ty:Math.min(H*.23,horizon*.40);
+            var spread=W*(last?.06:.27);
+            launch(kind,clamp(cx+(last?rand(-spread,spread):((k%3)-1)*spread+rand(-W*.09,W*.09)),W*.08,W*.92),
+                   clamp(cy+rand(-H*.055,H*.12),H*.10,horizon*.70),last);
+          },k*120);
         })(i);
       }
       registerLaunch();
       return;
     }
-    if (typeId === "newyear") { /* the greeting always bursts centre-sky */
-      var NL = newYearLayout();
-      tx = NL.cx; ty = NL.cy;
-    }
     var targetX = tx != null ? tx : rand(W * 0.07, W * 0.93);
     var targetY = ty != null ? ty : rand(H * 0.13, Math.max(H * 0.2, horizon * 0.52));
-    var spread = typeId === "newyear" ? W * 0.05 : W * 0.16;
+    var spread = W * 0.16;
     var startX = clamp(targetX + rand(-spread, spread), W * 0.03, W * 0.97);
     var startY = horizon + 14;
     var dist = Math.hypot(targetX - startX, targetY - startY);
@@ -1031,7 +1016,7 @@
     // A short, gentle lateral curve is purely decorative; input destination is unchanged.
     var shell={x:startX,y:startY,px:startX,py:startY,sx:startX,sy:startY,tx:targetX,ty:targetY,
       elapsed:0,flight:flight,trail:0,haze:0,bend:(visualR()-.5)*W*.055,
-      type:typeId,big:!!big||typeId==="newyear",hue:pick(byId[typeId].hues),audible:!!canSound()};
+      type:typeId,big:!!big,hue:pick(byId[typeId].hues),audible:!!canSound()};
     if(rockets.length>=MAXROCKETS){var old=rockets.shift();explode(old);}
     rockets.push(shell);
     registerLaunch();
@@ -1112,7 +1097,7 @@
       for(var k=0;k<steps;k++){
         var f0=(k+visualR())/Math.max(1,steps),px=r.px+(r.x-r.px)*f0,py=r.py+(r.y-r.py)*f0;
         addP(px+(visualR()-.5)*3,py+(visualR()-.5)*2,(visualR()-.5)*22,15+visualR()*35,
-             .32+visualR()*.43,36+visualR()*15,100,64+visualR()*20,.85+visualR()*.8,26,.92,{flick:true,comet:true,tw:1});
+             (r.type==="palm"?1.5:.32)+visualR()*.43,36+visualR()*15,100,64+visualR()*20,.85+visualR()*.8,26,.92,{flick:true,comet:true,tw:1});
       }
       if(r.haze>(busy?.20:.08)){r.haze=0;addSmoke(r.x,r.y,6+visualR()*6,1.7,.14);}
       var rr=scale(),len=Math.hypot(r.x-r.px,r.y-r.py);
@@ -1129,15 +1114,47 @@
       if(q>=1){rockets.splice(i,1);explode(r);}
     }
 
+    for(var bi=pendingBlooms.length-1;bi>=0;bi--){
+      var b=pendingBlooms[bi];b.delay-=dt;if(b.delay>0)continue;
+      pendingBlooms.splice(bi,1);
+      if(flashes.length<14)flashes.push({x:b.x,y:b.y,r:4,max:30*b.s,a:reduced?.06:.24,hue:b.hue});
+      var bn=Math.min(budget(24),24),bp=visualR()*6.283;
+      for(var bj=0;bj<bn;bj++){
+        var v3=spherePoint(bj,bn,bp),sp=rand(245,325)*b.s;
+        addP(b.x,b.y,v3[0]*sp,v3[1]*sp,rand(.65,1.1),b.hue,100,85,1.45,30*b.s,.978,{tail:.22,exact:true});
+      }
+    }
     /* particles */
     for (i = particles.length - 1; i >= 0; i--) {
       var p = particles[i];
       p.life -= dt;
       if (p.life <= 0) { var tail=particles.pop();if(i<particles.length)particles[i]=tail;if(particlePool.length<MAXP)particlePool.push(p);continue; }
       p.px = p.x; p.py = p.y;
+      var age=p.max-p.life;
+      if(p.kind==="leaf"&&age>.38)p.vx+=Math.sin(age*5+p.phase2)*p.motion*dt;
+      if(p.kind==="fish"&&age>.20){
+        var turn=Math.sin(age*5+p.phase2)*p.motion*dt,cc=Math.cos(turn),ss=Math.sin(turn),pvx=p.vx;
+        p.vx=pvx*cc-p.vy*ss;p.vy=pvx*ss+p.vy*cc;
+      }
+      if(p.changeAt&&!p.changed&&age>=p.changeAt){
+        p.changed=true;p.hue=p.changeHue;p.hi=((Math.round(p.hue/15)%24)+24)%24;
+        p.inner="hsl("+p.hue+",100%,85%)";p.outer="hsl("+p.hue+",95%,60%)";
+      }
+      if(p.splitAt&&!p.splitDone&&age>=p.splitAt){
+        p.splitDone=true;p.life=Math.min(p.life,.055);
+        var crossAngle=Math.atan2(p.vy,p.vx)+Math.PI/4;
+        for(var ci=0;ci<4;ci++){
+          var ca=crossAngle+ci*Math.PI/2,cv=rand(75,110)*scale();
+          addP(p.x,p.y,p.vx*.75+Math.cos(ca)*cv,p.vy*.75+Math.sin(ca)*cv,rand(.65,.95),p.hue,100,88,1.2,45,.982,{tail:.16,exact:true});
+        }
+      }
       var dr = Math.pow(p.drag, dt * 60);
       p.vx *= dr; p.vy = p.vy * dr + p.grav * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
+      if(p.trailTime>.12&&p.hx){p.histClock+=dt;
+        if(p.histClock>=p.trailTime/12){p.histClock=0;p.histHead=(p.histHead+1)%16;
+          p.hx[p.histHead]=p.x;p.hy[p.histHead]=p.y;p.histCount=Math.min(15,p.histCount+1);}
+      }
 
       if (p.crackle && Math.random() < dt * 7) {
         var j;
@@ -1148,14 +1165,26 @@
       }
 
       var lr = p.life / p.max;
-      var age=p.max-p.life,alpha=Math.min(1,age*32)*Math.pow(lr,.68);
+      var alpha=Math.min(1,age*38)*Math.pow(lr,.36);
       // Smooth unsynchronized ember twinkle: no rapid binary blinking.
       if(p.flick&&!reduced) alpha*=.76+.24*Math.sin(age*p.shimmer+p.phase);
-      var v=Math.hypot(p.vx,p.vy),l=Math.min(p.comet?6:32,v*.074)*p.tw;
+      var v=Math.hypot(p.vx,p.vy),l=p.trailTime<.04?0:Math.min(p.comet?6:44,v*Math.min(.13,p.trailTime))*p.tw;
       var tx=p.x-(v>.01?p.vx/v*l:0),ty=p.y-(v>.01?p.vy/v*l:0);
       var width=p.size*(.42+lr*.30);
       if(p.x<-48||p.x>W+48||p.y<-48||p.y>H+48)continue;
-      if(busy&&l>.6){
+      if(p.trailTime>.12&&p.histCount>1&&!busy){
+        // Curved fading path from actual previous positions, not a fixed radial line.
+        var old=(p.histHead-p.histCount+1+16)%16;
+        for(var ti=0;ti<p.histCount-1;ti+=2){
+          var ni=(old+ti)%16,nj=(old+Math.min(ti+2,p.histCount-1))%16;
+          var wt=(ti+2)/p.histCount;
+          ctx.globalAlpha=alpha*wt*.75;ctx.strokeStyle=p.inner;ctx.lineWidth=Math.max(.7,width*1.65*wt);
+          ctx.beginPath();ctx.moveTo(p.hx[ni],p.hy[ni]);ctx.lineTo(p.hx[nj],p.hy[nj]);ctx.stroke();
+        }
+        ctx.globalAlpha=alpha*.92;ctx.strokeStyle=p.inner;ctx.lineWidth=Math.max(.75,width*.90);
+        ctx.beginPath();ctx.moveTo(p.hx[p.histHead],p.hy[p.histHead]);ctx.lineTo(p.x,p.y);ctx.stroke();
+        glow(p.x,p.y,p.size*4.5,p.hue,alpha*.98);
+      }else if(busy&&l>.6){
         var direction=(Math.round(Math.atan2(p.vy,p.vx)*16/6.283)+16)%16;
         var family=l>12?1:0, radius=clamp(Math.max(p.size*4.8,l*(family?1.14:2.1)),5,32);
         ctx.globalAlpha=alpha*.94;
@@ -1167,32 +1196,12 @@
           ctx.strokeStyle=p.inner;ctx.globalAlpha=alpha*.74;ctx.lineWidth=width*.73;
           ctx.beginPath();ctx.moveTo(p.x-(p.x-tx)*.72,p.y-(p.y-ty)*.72);ctx.lineTo(p.x,p.y);ctx.stroke();
         }
-        glow(p.x,p.y,p.size*(p.comet?3.7:4.5)*(.6+.4*lr),p.hue,alpha*.88);
+        glow(p.x,p.y,p.size*(p.comet?3.7:4.7)*(.7+.3*lr),p.hue,alpha*.92);
       }
-    }
-
-    ctx.globalAlpha=1;
-    /* "HAPPY NEW YEAR 2027" sparks: spring into the letters, twinkle, then fall */
-    for (i = textP.length - 1; i >= 0; i--) {
-      var tp = textP[i];
-      tp.life -= dt;
-      if (tp.life <= 0) { textP.splice(i, 1); continue; }
-      var age = tp.max - tp.life, falling = tp.life < 0.85;
-      if (!falling) {
-        tp.vx += (tp.tx - tp.x) * 34 * dt;
-        tp.vy += (tp.ty - tp.y) * 34 * dt;
-        var tdamp = Math.exp(-6.2 * dt);
-        tp.vx *= tdamp; tp.vy *= tdamp;
-      } else {
-        tp.vy += 115 * dt;
-        tp.vx *= Math.exp(-1.2 * dt);
+      if(!p.comet){ // A luminous star head remains readable even on a small phone.
+        ctx.globalAlpha=alpha*.92;ctx.fillStyle=p.inner;
+        var core=Math.max(.60,p.size*.64);ctx.beginPath();ctx.arc(p.x,p.y,core,0,6.283);ctx.fill();
       }
-      tp.x += tp.vx * dt; tp.y += tp.vy * dt;
-      var talpha = Math.min(1, age * 7) * (falling ? tp.life / 0.85 : 1);
-      talpha *= reduced?1:.84 + .16 * Math.sin(now * .0023 + tp.phase);
-      ctx.fillStyle=tp.color;ctx.globalAlpha=clamp(talpha,0,1);
-      if(busy){ctx.fillRect(tp.x-tp.size*.84,tp.y-tp.size*.84,tp.size*1.68,tp.size*1.68);}
-      else{ctx.beginPath();ctx.arc(tp.x,tp.y,tp.size,0,6.29);ctx.fill();}
     }
 
     ctx.globalAlpha=1;
@@ -1218,7 +1227,7 @@
     DPR = clamp(window.devicePixelRatio || 1, 1, 1.8);
     bg.width=Math.round(W*DPR);bg.height=Math.round(H*DPR);
     applyFxResolution();
-    dockH = dock.getBoundingClientRect().height + 20;
+    dockH = document.querySelector(".dock-wrap").getBoundingClientRect().height;
     horizon = H - dockH + 16;
     drawBG();
     ctx.setTransform(FXDPR,0,0,FXDPR,0,0);
@@ -1239,7 +1248,7 @@
     btn.classList.add("firing");
     launch(type);
     holdTimers[type] = setInterval(function () { launch(type); },
-      type === "finale" ? 620 : type === "newyear" ? 1150 : 150);
+      type === "finale" ? 620 : 150);
   }
   function stopHold(btn) {
     var type = btn.dataset.type;
@@ -1267,14 +1276,14 @@
   fx.addEventListener("pointerdown", function (e) {
     audio();
     skyDown = true; lastSkyAt = performance.now();
-    launch(pick(TYPES.slice(0, 7)).id, e.clientX, Math.min(e.clientY, horizon - 30));
+    launch(pick(BURSTS).id, e.clientX, Math.min(e.clientY, horizon - 30));
   });
   fx.addEventListener("pointermove", function (e) {
     if (!skyDown) return;
     var now = performance.now();
     if (now - lastSkyAt < 170) return;
     lastSkyAt = now;
-    launch(pick(TYPES.slice(0, 7)).id, e.clientX, Math.min(e.clientY, horizon - 30));
+    launch(pick(BURSTS).id, e.clientX, Math.min(e.clientY, horizon - 30));
   });
   ["pointerup", "pointercancel"].forEach(function (ev) {
     window.addEventListener(ev, function () { skyDown = false; });
@@ -1286,7 +1295,7 @@
     if (e.repeat && e.code !== "Space") return;
     audio();
     var idx = parseInt(e.key, 10);
-    if (idx >= 1 && idx <= TYPES.length) launch(TYPES[idx - 1].id);
+    if (idx >= 1 && idx <= 8) launch(TYPES[idx - 1].id);
     else if (e.code === "Space") { e.preventDefault(); launch(pick(TYPES).id); }
     else if (e.key === "a" || e.key === "A") toggleAuto();
     else if (e.key === "m" || e.key === "M") toggleSound();
@@ -1302,12 +1311,12 @@
       autoBtn.setAttribute("aria-pressed", "false");
     } else {
       audio();
-      launch(pick(TYPES.slice(0, 7)).id);
+      launch(pick(BURSTS).id);
       autoTimer = setInterval(function () {
         var roll = Math.random();
-        launch(roll < 0.10 ? "finale" : roll < 0.19 ? "newyear" : pick(TYPES.slice(0, 7)).id);
+        launch(roll < 0.10 ? "finale" : pick(BURSTS).id);
         if (Math.random() < 0.45)
-          setTimeout(function () { launch(pick(TYPES.slice(0, 7)).id); }, 260);
+          setTimeout(function () { launch(pick(BURSTS).id); }, 260);
       }, 780);
       autoBtn.setAttribute("aria-pressed", "true");
     }
@@ -1331,7 +1340,7 @@
   setTimeout(function () { launch("heart", W * 0.62, H * 0.20); }, 750);
   setTimeout(function () { launch("willow", W * 0.82, H * 0.28); }, 1150);
   setTimeout(function () { launch("ring", W * 0.45, H * 0.16); }, 1550);
-  setTimeout(function () { launch("newyear"); }, 2150);
+  setTimeout(function () { launch("chrysanthemum", W * 0.52, H * 0.28); }, 2150);
 })();
 </script>
 <dialog id="pwa-help" class="pwa-dialog fireworks" aria-labelledby="pwa-title">
